@@ -221,70 +221,23 @@ class SudokuMLP:
         valid = is_valid_sudoku_4x4(predicted_grid)
         return predicted_grid, valid
 
-
-def analyze_reasoning_problem():
-    """
-    ## Por que Sudoku é difícil para RNAs como problema de raciocínio?
-    
-    Retorna análise textual estruturada.
-    """
-    analysis = """
-    ╔══════════════════════════════════════════════════════════════╗
-    ║     DIFICULDADES: RNA vs. RACIOCÍNIO LÓGICO NO SUDOKU       ║
-    ╠══════════════════════════════════════════════════════════════╣
-    
-    1. CONSTRAINT SATISFACTION (CSP):
-       - Sudoku é um problema CSP com restrições GLOBAIS e INTERDEPENDENTES
-       - Uma RNA feedforward aprende correlações LOCAIS nos dados
-       - Não há garantia de que restrições cruzadas sejam respeitadas
-    
-    2. GENERALIZAÇÃO NxN:
-       - Uma RNA treinada em 4x4 NÃO generaliza para 9x9 sem retreinar
-       - O espaço de soluções cresce EXPONENCIALMENTE:
-           4x4: ~288 soluções | 9x9: ~6.67 × 10²¹ soluções
-       - Arquitetura deve mudar (16 → 81 células, 64 → 729 entradas)
-    
-    3. PROBLEMA DE AMOSTRAGEM:
-       - Para 4x4: podemos enumerar TODAS as soluções (288 únicas)
-       - Para 9x9: IMPOSSÍVEL enumerar — amostragem parcial causa viés
-       - Puzzles com muitas células ocultas têm múltiplas soluções válidas
-         → a RNA não sabe qual "versão" aprender
-    
-    4. RACIOCÍNIO VS. MAPEAMENTO:
-       - RNAs fazem MAPEAMENTO ESTATÍSTICO: puzzle → solução memorizada
-       - Raciocínio real requer DEDUÇÃO: "esta célula SÓ pode ser 3 porque..."
-       - Para raciocínio genuíno: usar Backtracking, Constraint Propagation
-         ou arquiteturas especializadas (GNN, Pointer Networks, Transformers)
-    
-    5. MÉTRICAS ENGANOSAS:
-       - Alta acurácia por célula ≠ solução válida de Sudoku
-       - Uma solução com 1 célula errada é COMPLETAMENTE inválida
-       - Métrica correta: % de tabuleiros 100% corretos (solução completa)
-    ╚══════════════════════════════════════════════════════════════╝
-    """
-    return analysis
-
-
 def main():
     print("\n" + "="*60)
     print("  RNA MULTICAMADAS PARA SUDOKU 4x4")
     print("="*60 + "\n")
     
-    # --- Gerar todas as soluções válidas ---
-    print(">> Gerando todas as soluções válidas de Sudoku 4x4...")
+    print("Gerando todas as soluções válidas de Sudoku 4x4")
     all_solutions = generate_all_valid_sudokus_4x4()
     print(f"   Total de soluções únicas: {len(all_solutions)}\n")
     
-    # --- Exibir exemplos de soluções ---
-    print(">> Exemplos de soluções válidas:")
+    print("Exemplos de soluções válidas:")
     for i, sol in enumerate(random.sample(all_solutions, 3)):
         print(f"\n   Solução #{i+1}:")
         for row in sol:
             print("  ", row)
         print(f"   Válida? {is_valid_sudoku_4x4(sol)}")
     
-    # --- Construir dataset ---
-    print("\n>> Construindo dataset de treino/teste...")
+    print("\nConstruindo dataset de treino/teste...")
     X, y = build_dataset(all_solutions, n_samples=800)
     
     split = int(0.8 * len(X))
@@ -293,14 +246,12 @@ def main():
     print(f"   Treino: {len(X_train)} amostras | Validação: {len(X_val)} amostras")
     print(f"   Dimensão entrada: {X.shape[1]} | Dimensão saída: {y.shape[1]}")
     
-    # --- Treinar RNA ---
     print("\n>> Inicializando e treinando a RNA...")
     model = SudokuMLP(layer_sizes=[64, 256, 128, 64], lr=0.002, momentum=0.9)
     model.train(X_train, y_train, X_val, y_val, epochs=300, batch_size=16)
     
-    # --- Testar com puzzles aleatórios ---
     print("\n" + "="*60)
-    print(">> TESTE COM PUZZLES ALEATÓRIOS")
+    print("TESTE COM PUZZLES ALEATÓRIOS")
     print("="*60)
     
     results = []
@@ -321,13 +272,13 @@ def main():
         })
     
     for i, r in enumerate(results):
-        status = "✓ VÁLIDA" if r['valid'] else "✗ Inválida"
+        status = "VÁLIDA" if r['valid'] else "✗ Inválida"
         print(f"\n  Puzzle #{i+1} ({r['n_hidden']} células ocultas) → {status} | Acc: {r['cell_acc']:.0%}")
         print("  Puzzle:     ", r['puzzle'][0], r['puzzle'][1], r['puzzle'][2], r['puzzle'][3], sep="\n              ")
         print("  Predição:   ", r['predicted'][0], r['predicted'][1], r['predicted'][2], r['predicted'][3], sep="\n              ")
     
     n_valid = sum(r['valid'] for r in results)
-    print(f"\n>> Soluções 100% válidas: {n_valid}/{len(results)} ({n_valid/len(results):.0%})")
+    print(f"\nSoluções 100% válidas: {n_valid}/{len(results)} ({n_valid/len(results):.0%})")
     
     return model, results, all_solutions
 
